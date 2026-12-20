@@ -317,6 +317,19 @@ Bubbles have radius-dependent rise and drag, share one spatial flow field, and d
 
 This is a stylized motion model, not a resolved two-phase fluid simulation. Equal-time checks across different frame schedules verify timestep consistency; contact and shape bounds are tested separately. Controls tune flow, rise, bubble size, release rate and playback.
 
+### Holographic Radiance (Reciprocal HRC)
+
+2D global illumination built on **Holographic Radiance Cascades** (Rouli Freeman, Alexander Sannikov, and Adrian Margel, [*Holographic Radiance Cascades for 2D Global Illumination*](https://arxiv.org/abs/2505.02041), 2025) in its **Reciprocal HRC** energy/adjoint formulation (Orion Reed), extended to three-channel RGB Beer-Lambert transmittance and diffuse multi-bounce scattering in WebGL2.
+
+Unlike standard Radiance Cascades — which downsamples probe grids in both axes and loses distant thin penumbras — HRC preserves full spatial resolution perpendicular to the cascade travel axis while halving block count and doubling angular rise count (`2L + 1` slopes per block of length `L`) along the travel axis. In Reciprocal HRC:
+
+1. **Pixel half-chords** (`leaves.glsl`): each cell is pre-integrated across axial and diagonal half-chords (`CHORD = [0.96043387, 1.3582586]`) with per-channel RGB extinction (`-ln(1 - opacity_rgb)`) and analytic small-optical-depth Taylor series.
+2. **Merge Up** (`up.glsl`): builds bi-directional ray intervals `(F, B, T)` of lengths `L = 2, 4, ..., N/2` into `((N / L) · (2L + 1)) × (N + 1)` MRT `RGBA16F` textures, wrapping rows through one dark opaque sentinel row (`row = N`). Odd slopes average their two nearest bent half-paths (`[1/2, 1/2]`); when the **Tent filter** is enabled, interior even slopes average three paths (`[1/8, 3/4, 1/8]`) to match the `1/4 row²` lateral variance of odd slopes and eliminate rational-slope spokes.
+3. **Transpose Merge Down** (`down.glsl`): executes the exact linear transpose of Merge Up, propagating adjoint sensitivities `(g, h) = (∂E/∂F, ∂E/∂B)` weighted once at the top level by the Crofton measure. Both directions along every line (`+x` and `-x`, or `+y` and `-y`) emerge from a single orientation pass, so two orientations cover the full `2π` circle and Helmholtz reciprocity (`p → q` equals `q → p`) holds identically.
+4. **Fluence gather & diffuse bounces** (`pixels.glsl`, `bounce.glsl`, `display.glsl`): gathers `fluence = ½ ∂E/∂η` including intra-cell volumetric self-emission, feeds isotropic diffuse re-emission (`fluence · albedo / 2π`) from non-opaque neighbors onto diffuse walls and volumes, and displays `fluence / 2π` with wall-aware bilinear filtering under either filmic exposure rolloff or 22-band Viridis `log10` contours.
+
+`scripts/check-radiance.mjs` verifies radiometric white- and fog-furnace flatness across vacuum/solids/media, `p ↔ q` Helmholtz reciprocity across stained glass, chromatic Beer-Lambert filtering, pinhole spectral inversion, multi-bounce indirect illumination, tent-filter response, and zero WebGL2 object leaks.
+
 ---
 
 ## Adding a New Plugin

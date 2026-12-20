@@ -2,7 +2,7 @@
 repo: GL-Demo-Garden
 domain: graphics-shaders
 languages: [typescript, glsl]
-primary_oracle: "timeout 120s npm run build && timeout 180s npm run test:cells && timeout 180s npm run test:stone && timeout 180s npm run test:bubbles && timeout 180s npm run test:ripple && timeout 180s npm run test:searchlights && timeout 180s npm run test:keyboard && timeout 180s npm run test:browser"
+primary_oracle: "timeout 120s npm run build && timeout 180s npm run test:cells && timeout 180s npm run test:stone && timeout 180s npm run test:bubbles && timeout 180s npm run test:ripple && timeout 180s npm run test:searchlights && timeout 180s npm run test:radiance && timeout 180s npm run test:keyboard && timeout 180s npm run test:browser"
 ---
 
 # Standing Autonomous Protocols — `GL-Demo-Garden`
@@ -10,7 +10,7 @@ primary_oracle: "timeout 120s npm run build && timeout 180s npm run test:cells &
 Durable reference for unsupervised, monotonic-value workflows in
 `GL-Demo-Garden` (WebGL2 interactive 80s-anime shader gallery: Wobbly Cells,
 Turing Patterns, Bubble Physics, Ripple Drop, Sea Melt, Stone Break,
-Searchlights, and Paper Marbling).
+Searchlights, Paper Marbling, and Holographic Radiance).
 
 ## Protocol: WebGL2 Pass & Shader Frame-Time Ratchet
 - **id**: `GL-Demo-Garden/perf`
@@ -26,8 +26,8 @@ Searchlights, and Paper Marbling).
 - Engine & plugin passes (`ARCHITECTURE.md`, `src/engine/`, `src/plugins/`,
   `src/shaders/`).
 - Verify all visual/functional Playwright suites (`test:cells`, `test:stone`,
-  `test:bubbles`, `test:ripple`, `test:searchlights`, `test:keyboard`,
-  `test:browser`) pass with zero WebGL errors or console warnings.
+  `test:bubbles`, `test:ripple`, `test:searchlights`, `test:radiance`,
+  `test:keyboard`, `test:browser`) pass with zero WebGL errors or console warnings.
 
 ## Protocol: Real-Time Shader & Physics Algorithm Bake-Offs
 - **id**: `GL-Demo-Garden/bakeoff`

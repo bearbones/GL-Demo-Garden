@@ -8,6 +8,7 @@ import { SeaMeltPlugin } from './plugins/sea-melt';
 import { StoneBreakPlugin } from './plugins/stone-break';
 import { SearchlightsPlugin } from './plugins/searchlights';
 import { PaperMarblingPlugin } from './plugins/paper-marbling';
+import { HolographicRadiancePlugin } from './plugins/holographic-radiance';
 import './style.css';
 
 const PLUGINS: Record<string, () => Plugin> = {
@@ -19,6 +20,7 @@ const PLUGINS: Record<string, () => Plugin> = {
   'sea-melt': () => new SeaMeltPlugin(),
   'stone-break': () => new StoneBreakPlugin(),
   'searchlights': () => new SearchlightsPlugin(),
+  'holographic-radiance': () => new HolographicRadiancePlugin(),
 };
 
 const DEFAULT_ID = 'paper-marbling';
@@ -36,6 +38,7 @@ const HINTS: Record<string, string> = {
   'stone-break': 'Strike the slab to open its seams, then reassemble it or choose a new stone.',
   'searchlights': 'Sweep light through drifting haze. Drag to aim and explore the shadows.',
   'paper-marbling': 'Drop color, draw through the bath, then lift a print.',
+  'holographic-radiance': '2D global illumination via Reciprocal Holographic Radiance Cascades. Steer the lantern or paint glass and lights.',
 };
 
 const stage = document.getElementById('stage')!;
@@ -48,6 +51,7 @@ const KEYBOARD_HINTS: Record<string, string> = {
   'stone-break': '↑ Crack and prise apart · ↓ Knit back together · ← → Rock the pieces.',
   'searchlights': '↑ ↓ ← → Aim the lights through the haze. Release to hold your aim.',
   'paper-marbling': '↑ ↓ ← → Pull a comb through the paint. Release to lift; change direction for a new stroke.',
+  'holographic-radiance': '↑ ↓ ← → Steer the lantern through stained glass and shadows, or paint with the active brush.',
 };
 const engine = new Engine(stage);
 

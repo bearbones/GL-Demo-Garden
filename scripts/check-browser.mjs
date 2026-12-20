@@ -152,9 +152,9 @@ try {
   // Navigate all demos in one session: resource teardown and shared UI ownership.
   const ids = await page.locator('#demo-select option').evaluateAll(options => options.map(option => option.value));
   check(JSON.stringify([...ids].sort()) === JSON.stringify([
-    'bubble-physics', 'paper-marbling', 'ripple-drop', 'sea-melt', 'searchlights',
-    'stone-break', 'turing-patterns', 'wobbly-cells',
-  ]), 'Gallery contains the eight retained/replacement demos');
+    'bubble-physics', 'holographic-radiance', 'paper-marbling', 'ripple-drop', 'sea-melt',
+    'searchlights', 'stone-break', 'turing-patterns', 'wobbly-cells',
+  ]), 'Gallery contains the nine registered demos');
   for (const id of [...ids, 'wobbly-cells']) {
     await page.locator('#demo-select').selectOption(id);
     await page.waitForFunction(value => location.hash === `#${value}`, id);

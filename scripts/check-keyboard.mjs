@@ -216,6 +216,19 @@ try {
   check(await page.locator('.arrow-cursor').count() === 0, 'Demo switch cleans up keyboard markers');
   await page.keyboard.up('ArrowUp');
 
+  await page.setViewportSize({ width: 800, height: 600 });
+  await go('holographic-radiance');
+  await select('Grid', '128');
+  await select('Motion', 'paused');
+  const radStill = await step();
+  const radSteered = await hold('ArrowRight', 18);
+  check(radSteered.hash !== radStill.hash, 'Radiance: arrows steer the lantern while paused');
+  check((await step(12)).hash === radSteered.hash, 'Radiance: release holds settled multi-bounce fluence');
+  await select('Tool', 'light');
+  const radPainted = await hold('ArrowDown', 16);
+  check(radPainted.hash !== radSteered.hash, 'Radiance: arrows paint emitters when brush tool is selected');
+  await capture('holographic-radiance');
+
   // Same wall time, different frame schedules, with diagonal speed normalized.
   const aimRun = async (diagonal, dt) => {
     await go('searchlights'); await select('Motion', 'paused'); await focus();
@@ -232,7 +245,7 @@ try {
     check(Math.hypot(other[0] - diagonal[0], other[1] - diagonal[1]) < 1e-8, `Cursor motion agrees at ${Math.round(1 / dt)} Hz`);
   }
   check(errors.length === 0, `No browser errors: ${errors.join('; ')}`);
-  await writeFile(`${artifacts}/receipt.json`, JSON.stringify({ checks, errors, screenshots: 8 }, null, 2));
+  await writeFile(`${artifacts}/receipt.json`, JSON.stringify({ checks, errors, screenshots: 9 }, null, 2));
   console.log(`${checks.length} keyboard checks passed; screenshots and receipt: ${artifacts}`);
 } finally {
   await browser.close();

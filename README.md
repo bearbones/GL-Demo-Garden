@@ -14,6 +14,7 @@ A WebGL2 interactive shader effects gallery with an 80s anime aesthetic. Each de
 | **Stone Break** | One shared fracture network for cracks and pieces | Strike a framed stone slab, then reassemble it or make a new stone |
 | **Searchlights** | Beams, drifting haze and occluding forms | Aim the lights; explore beam width, sweep, haze and blocker arrangements |
 | **Paper Marbling** | Ebru / suminagashi: paint floating on a size bath. Drops push older paint into rings; a stylus or comb drags it into hearts, chevrons, and feathers. Exact backward replay of invertible ops, so combed edges never blur | Tap to drop paint; drag to pull the stylus (or a straight comb, or sprinkle drops). Pattern menu plays the classics (Bullseyes, Stone, Gel-gel, Chevron, Nonpareil, Bouquet, Suminagashi); Print lays paper on the bath |
+| **Holographic Radiance** | Real-time 2D global illumination via Reciprocal Holographic Radiance Cascades (`arXiv:2505.02041` + adjoint transpose merge & tent filter) with 3-channel Beer-Lambert stained glass and diffuse bounces | Steer the roaming lantern or paint lights, stained glass, dark/bounce walls and glowing mist; toggle tent filter, multi-bounce GI, grid resolution and Viridis log10 contours |
 
 Open the **Demo Garden** drawer to switch demos and adjust their tools. It starts collapsed on phones. **Hide**, **H**, or **Escape** hides the interface; the small **Controls** tab or **H** brings it back. Opening, closing and hiding controls leave the full-size canvas and simulation state intact. **Restart** restores the active demo's defaults. **Full screen** is available when the browser supports it.
 
@@ -33,6 +34,7 @@ On a desktop or laptop, hold the arrows to play directly with the active demo. D
 | **Stone Break** | Up reveals cracks and opens the slab; Down closes and heals it; Left/Right rock the open pieces. Release holds the opening. |
 | **Searchlights** | Steer the shared aim point, including while frozen. Release holds the aim; Resume sweep restores automatic motion. |
 | **Paper Marbling** | Pull a straight comb from the incoming edge. Release lifts it; another press starts a new pass. Cross directions for woven patterns. |
+| **Holographic Radiance** | Steer the lantern through stained-glass panes and baffles (including while Still), or paint continuous trails when a brush tool is selected. |
 
 Switching demos, leaving the tab, or focusing a form control releases held keys. Returning to the demo requires a fresh key press.
 
@@ -62,6 +64,7 @@ npm run test:keyboard       # All eight keyboard interactions, focus/release rul
 npx playwright install chromium
 npm run test:ripple         # Rain landing, native ink, motion, optical profiles, mark bounds, blending and resource lifetime
 npm run test:searchlights   # Production shader checks for shadows, aiming, freeze and light controls
+npm run test:radiance       # Furnace conservation, reciprocity, stained-glass Beer-Lambert, pinhole, bounce GI and leak checks
 npm run test:browser        # Production build, all-demo WebGL smoke and desktop/mobile control checks
 ```
 
@@ -107,6 +110,7 @@ src/
 │   ├── stone-break/         # Shared fracture geometry, meshes and crack animation
 │   ├── searchlights/        # Analytic light transport and occlusion
 │   ├── paper-marbling/      # index.ts + trace.glsl + display.glsl + recipes.ts
+│   ├── holographic-radiance/ # Reciprocal HRC 2D global illumination (leaves, up, down, pixels, bounce, brush)
 │   └── anime-shaders/       # REFERENCE.md — visual technique reference
 └── shaders/
     ├── fullscreen-quad.vert # Clip-space triangle via gl_VertexID (no VBO needed)

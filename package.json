@@ -13,6 +13,7 @@
     "test:keyboard": "npm run build && node scripts/check-keyboard.mjs",
     "test:ripple": "npm run build && node scripts/check-ripple.mjs && node scripts/check-ripple-optics.mjs && node scripts/check-ripple-marks.mjs && node scripts/check-ripple-blending.mjs",
     "test:searchlights": "npm run build && node scripts/check-searchlights.mjs",
+    "test:radiance": "npm run build && node scripts/check-radiance.mjs",
     "test:browser": "npm run build && node scripts/check-browser.mjs"
   },
   "devDependencies": {
