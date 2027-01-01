@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 const source = readFileSync(new URL('../src/plugins/stone-break/geometry.ts', import.meta.url), 'utf8');
 const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext } });
-const { makeSlab, area, contains, cross, strikeDistances } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+const { makeSlab, triangulate, area, contains, cross, strikeDistances } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 let cases = 0, fragments = 0, minimumAreaFraction = 1, sampleCount = 0;
 const intersects = (a, b, c, d) => cross(a, b, c) * cross(a, b, d) < -1e-16 && cross(c, d, a) * cross(c, d, b) < -1e-16;
 for (const aspect of [0.48, 0.75, 1, 1.5, 2.4]) {
@@ -64,5 +64,38 @@ for (const aspect of [0.48, 0.75, 1, 1.5, 2.4]) {
     }
     cases++;
   }
+}
+
+// A narrow canvas shrinks both slab axes. Check coverage relative to the
+// slab and each fragment, since even an entire triangle can be below 1e-12.
+for (const [w, h, count, roughness, next] of [
+  [1, 2160, 14, 0.8, 0], [24, 2160, 14, 0.8, 68], [8, 2160, 18, 0.2, 12],
+  [1, 4320, 18, 0.8, 53], [1, 8192, 10, 0.2, 0], [1, 16384, 18, 1, 0],
+]) {
+  const width = w / h * 1.48;
+  const slab = makeSlab(width, width / 1.35, count, roughness, 4817 + next * 7919);
+  assert.equal(slab.fragments.length, count);
+  const distances = strikeDistances(slab, { x: 0, y: 0 });
+  let sum = 0;
+  for (const { boundary, triangles, edges, center } of slab.fragments) {
+    assert.ok(contains(boundary, center));
+    assert.equal(triangles.length, (boundary.length - 2) * 3);
+    assert.equal(triangulate(boundary).length, triangles.length);
+    let covered = 0;
+    for (let i = 0; i < triangles.length; i += 3) {
+      const [a, b, c] = triangles.slice(i, i + 3).map(k => boundary[k]);
+      const signed = cross(a, b, c) / 2;
+      assert.ok(signed > 0, 'Inverted or degenerate triangle');
+      covered += signed;
+    }
+    assert.ok(Math.abs(covered / area(boundary) - 1) < 1e-8);
+    sum += covered;
+    for (const { id } of edges) {
+      const seam = slab.seams[id];
+      assert.ok(seam.points.every(p => boundary.includes(p)));
+      if (seam.owners.length === 2) assert.ok(distances[id].every(Number.isFinite));
+    }
+  }
+  assert.ok(Math.abs(sum / area(slab.outline) - 1) < 2e-6, 'Narrow slab coverage drift');
 }
 console.log(JSON.stringify({ cases, fragments, sampleCount, minimumAreaFraction, coverage: 'exactly one owner inside, zero outside', sharedSeams: 'same point objects, opposite traversal', crackGraph: 'connected' }, null, 2));
