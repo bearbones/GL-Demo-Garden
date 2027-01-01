@@ -20,31 +20,48 @@ export function contains(polygon: Point[], p: Point) {
   }
   return inside;
 }
-function clip(polygon: Point[], nx: number, ny: number, c: number) {
+
+const standard = { snap: true, length: 1e-7, turn: 1e-11, side: 1e-10 };
+type Precision = typeof standard;
+
+function resolveGeometry<T>(compute: (precision: Precision) => T | null, scale = 1): T {
+  // Keep the original snap grid and ear order whenever they resolve the
+  // partition. On thin canvases both slab axes shrink, so the half-plane
+  // tests and triangle cross products shrink quadratically. If no ear can
+  // be distinguished, refine the same sites with the same noise sequence.
+  const result = compute(standard) ?? compute({ snap: false, length: scale * 1e-9, turn: 0, side: 0 });
+  if (result === null) throw new Error('Invalid stone polygon: triangulation failed');
+  return result;
+}
+
+function clip(polygon: Point[], nx: number, ny: number, c: number, precision: Precision) {
   const result: Point[] = [];
   for (let i = 0; i < polygon.length; i++) {
     const a = polygon[i], b = polygon[(i + 1) % polygon.length];
     const da = a.x * nx + a.y * ny - c, db = b.x * nx + b.y * ny - c;
-    if (da <= 1e-10) result.push(a);
+    if (da <= precision.side) result.push(a);
     if ((da < 0) !== (db < 0)) result.push(lerp(a, b, da / (da - db)));
   }
-  return result.filter((p, i) => distance(p, result[(i + result.length - 1) % result.length]) > 1e-7);
+  return result.filter((p, i) => distance(p, result[(i + result.length - 1) % result.length]) > precision.length);
 }
-export function triangulate(polygon: Point[]) {
+function clipEars(polygon: Point[], { turn, side }: Precision) {
   const remaining = polygon.map((_, i) => i), result: number[] = [];
   while (remaining.length > 3) {
     let found = false;
     for (let j = 0; j < remaining.length; j++) {
       const ia = remaining[(j + remaining.length - 1) % remaining.length], ib = remaining[j], ic = remaining[(j + 1) % remaining.length];
       const a = polygon[ia], b = polygon[ib], c = polygon[ic];
-      if (cross(a, b, c) <= 1e-11) continue;
-      if (remaining.some(k => k !== ia && k !== ib && k !== ic && cross(a, b, polygon[k]) >= -1e-10 && cross(b, c, polygon[k]) >= -1e-10 && cross(c, a, polygon[k]) >= -1e-10)) continue;
+      if (cross(a, b, c) <= turn) continue;
+      if (remaining.some(k => k !== ia && k !== ib && k !== ic && cross(a, b, polygon[k]) >= -side && cross(b, c, polygon[k]) >= -side && cross(c, a, polygon[k]) >= -side)) continue;
       result.push(ia, ib, ic); remaining.splice(j, 1); found = true; break;
     }
-    if (!found) throw new Error('Invalid stone polygon: triangulation failed');
+    if (!found) return null;
   }
   result.push(...remaining);
   return result;
+}
+export function triangulate(polygon: Point[]) {
+  return resolveGeometry(precision => clipEars(polygon, precision));
 }
 export function makeSlab(width: number, height: number, count: number, roughness: number, seed: number): Slab {
   const random = randomSource(seed), w = width / 2, h = height / 2;
@@ -67,16 +84,29 @@ export function makeSlab(width: number, height: number, count: number, roughness
     }
     sites.push(best);
   }
+  const samples: number[] = [];
+  const noise = (i: number) => samples[i] ??= random();
+  return resolveGeometry(precision => partition(outline, sites, roughness, seed, noise, precision), Math.min(width, height));
+}
+
+function partition(outline: Point[], sites: Point[], roughness: number, seed: number,
+  noise: (i: number) => number, precision: Precision): Slab | null {
   const polygons = sites.map((p, i) => {
     let polygon = outline.slice();
     for (let j = 0; j < sites.length; j++) if (i !== j) {
       const q = sites[j];
-      polygon = clip(polygon, q.x - p.x, q.y - p.y, (q.x * q.x + q.y * q.y - p.x * p.x - p.y * p.y) / 2);
+      polygon = clip(polygon, q.x - p.x, q.y - p.y, (q.x * q.x + q.y * q.y - p.x * p.x - p.y * p.y) / 2, precision);
     }
     return polygon;
   });
   const junctions: Point[] = [], vertexMap = new Map<string, number>();
   const vertex = (p: Point) => {
+    // In the refined pass merge numerical copies of a junction directly,
+    // without rounding distinct endpoints of a short seam onto one grid point.
+    if (!precision.snap) {
+      const match = junctions.findIndex(q => distance(p, q) <= precision.length);
+      return match >= 0 ? match : junctions.push(p) - 1;
+    }
     const key = `${Math.round(p.x * 1e7)},${Math.round(p.y * 1e7)}`;
     let id = vertexMap.get(key);
     if (id === undefined) { id = junctions.length; junctions.push({ x: Math.round(p.x * 1e7) / 1e7, y: Math.round(p.y * 1e7) / 1e7 }); vertexMap.set(key, id); }
@@ -91,6 +121,7 @@ export function makeSlab(width: number, height: number, count: number, roughness
     seams[id].owners.push(owner);
     return { id, forward: from === a };
   }));
+  let sample = 0;
   for (const seam of seams) {
     const a = junctions[seam.a], b = junctions[seam.b], length = distance(a, b);
     const steps = seam.owners.length === 2 ? Math.max(2, Math.ceil(length / 0.13)) : 1;
@@ -99,21 +130,24 @@ export function makeSlab(width: number, height: number, count: number, roughness
       const p = lerp(a, b, j / steps);
       const clearance = Math.min(...seams.filter(other => other !== seam).map(other => segmentDistance(p, junctions[other.a], junctions[other.b]).distance));
       const amplitude = Math.min(length * 0.12, clearance * 0.22, 0.045) * roughness;
-      const offset = (random() * 2 - 1) * amplitude;
+      const offset = (noise(sample++) * 2 - 1) * amplitude;
       seam.points.push({ x: p.x - (b.y - a.y) / length * offset, y: p.y + (b.x - a.x) / length * offset });
     }
     seam.points.push(b);
     seam.length = seam.points.slice(1).reduce((sum, p, i) => sum + distance(seam.points[i], p), 0);
   }
-  const fragments = fragmentEdges.map((edges, i) => {
+  const fragments: Fragment[] = [];
+  for (const [i, edges] of fragmentEdges.entries()) {
     // These are the same Point objects used by the seam renderer, not a
     // separately sampled edge or a texture-derived membership boundary.
     const boundary = edges.flatMap(({ id, forward }) => {
       const points = seams[id].points;
       return (forward ? points : points.slice().reverse()).slice(0, -1);
     });
-    return { boundary, triangles: triangulate(boundary), center: sites[i], area: area(boundary), edges };
-  });
+    const triangles = clipEars(boundary, precision);
+    if (!triangles) return null;
+    fragments.push({ boundary, triangles, center: sites[i], area: area(boundary), edges });
+  }
   return { outline, junctions, seams, fragments, seed };
 }
 
